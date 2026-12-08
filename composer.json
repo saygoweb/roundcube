@@ -21,7 +21,6 @@
     "sort-packages": true
   },
   "require": {
-    "php": "^7.3",
     "imscp/composer-installers": "^1.0"
   },
   "require-dev": {

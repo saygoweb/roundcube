@@ -42,6 +42,7 @@ use iMSCP::TemplateParser qw/ getBloc replaceBloc process /;
 use JSON;
 use Servers::sqld;
 use Scalar::Defer;
+use Package::FrontEnd::ToolsPhp;
 use parent 'Common::Object';
 
 =head1 DESCRIPTION
@@ -198,7 +199,8 @@ sub install
 
     local $CWD = $::imscpConfig{'GUI_ROOT_DIR'};
 
-    my $rs ||= $self->_buildConfigFiles();
+    my $rs = Package::FrontEnd::ToolsPhp->getInstance()->addTool( 'roundcube', $self->phpRequirements() );
+    $rs ||= $self->_buildConfigFiles();
     $rs ||= $self->_buildHttpdConfigFile();
     # Need to be done before database setup as the Roundcube scripts
     # rely on SQL user to create/update database.
@@ -382,6 +384,19 @@ sub deleteMail
     }
 
     0;
+}
+
+=item phpRequirements( )
+
+ PHP requirements of this tool
+
+ Return hashref PHP requirements
+
+=cut
+
+sub phpRequirements
+{
+    { version => '7.4' };
 }
 
 =back
@@ -609,7 +624,13 @@ sub _buildHttpdConfigFile
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
 
-    ${ $fileC } = process( { GUI_ROOT_DIR => $CWD }, ${ $fileC } );
+    ${ $fileC } = process(
+        {
+            GUI_ROOT_DIR     => $CWD,
+            PHP_FASTCGI_PASS => Package::FrontEnd::ToolsPhp->getInstance()->socketFor( 'roundcube' )
+        },
+        ${ $fileC }
+    );
 
     $file->save();
 }
